@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#14181d">
+  <meta name="theme-color" content="#152352">
   <meta name="description" content="Registro de finanzas personales">
   <title>Finanzas</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-vista="registrar" data-tipo="Gasto">
   <header class="cabecera">
     <h1 id="titulo">Registrar</h1>
     <button type="button" id="estado-sync" class="sync" aria-live="polite"></button>
@@ -22,29 +23,28 @@
   <main>
     <section id="vista-registrar" aria-labelledby="titulo">
       <form id="formulario" novalidate>
-        <div class="monto">
-          <label for="monto">Monto en USD</label>
+        <div class="tinte">
+          <label for="monto">Monto en dólares</label>
           <div class="monto-campo">
             <span aria-hidden="true">$</span>
             <input id="monto" name="monto" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-describedby="error-monto">
           </div>
           <p id="error-monto" class="error" role="alert"></p>
+          <fieldset>
+            <legend class="solo-lector">Tipo</legend>
+            <div id="opciones-tipo" class="tipos"></div>
+          </fieldset>
         </div>
 
         <fieldset>
-          <legend>Tipo</legend>
-          <div id="opciones-tipo" class="opciones cuatro"></div>
-        </fieldset>
-
-        <fieldset>
           <legend>Categoría</legend>
-          <div id="opciones-categoria" class="opciones dos"></div>
+          <div id="opciones-categoria" class="opciones"></div>
           <p id="error-categoria" class="error" role="alert"></p>
         </fieldset>
 
         <fieldset>
           <legend>Método de pago</legend>
-          <div id="opciones-metodo" class="opciones dos"></div>
+          <div id="opciones-metodo" class="opciones"></div>
         </fieldset>
 
         <div class="campo">
@@ -58,9 +58,7 @@
           <input id="nota" name="nota" type="text" maxlength="140" autocomplete="off" enterkeyhint="done">
         </div>
 
-        <div class="barra-guardar">
-          <button type="submit" id="guardar" class="principal">Guardar gasto</button>
-        </div>
+        <button type="submit" id="guardar" class="principal fijo">Guardar gasto</button>
       </form>
     </section>
 
@@ -71,15 +69,16 @@
         <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
       </div>
 
-      <div class="disponible">
-        <p>Disponible</p>
-        <p id="disponible" class="cifra"></p>
+      <p id="ingresos" class="ingresos"></p>
+      <ul id="tela" class="tela"></ul>
+
+      <div id="bloque-revisar" hidden>
+        <h2 class="subtitulo">Compras por revisar</h2>
+        <ul id="por-revisar" class="revisar"></ul>
       </div>
 
-      <ul id="totales" class="totales"></ul>
-
       <h2 class="subtitulo">Últimos 10 movimientos</h2>
-      <ul id="movimientos" class="movimientos"></ul>
+      <div id="movimientos"></div>
       <p id="sin-movimientos" class="vacio" hidden>Aún no hay movimientos. <a href="#registrar">Registra el primero</a>.</p>
 
       <button type="button" id="exportar" class="secundario">Descargar Excel</button>
@@ -103,11 +102,19 @@
     </section>
   </main>
 
+  <dialog id="dialogo-revisar" aria-labelledby="revisar-comercio">
+    <h2 id="revisar-comercio"></h2>
+    <p id="revisar-detalle"></p>
+    <p id="revisar-pregunta">¿En qué categoría va?</p>
+    <div id="revisar-categorias" class="opciones"></div>
+    <button type="button" id="revisar-cerrar" class="secundario">Decidir después</button>
+  </dialog>
+
   <div id="aviso" class="aviso" role="status" hidden></div>
 
   <nav class="pestanas" aria-label="Secciones">
     <a href="#registrar">Registrar</a>
-    <a href="#resumen">Resumen</a>
+    <a href="#resumen">Resumen<span id="cuenta-revisar" class="cuenta" hidden></span></a>
     <a href="#ajustes">Ajustes</a>
   </nav>
 

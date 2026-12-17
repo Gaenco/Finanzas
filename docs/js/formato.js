@@ -37,6 +37,18 @@ export function moverMes(mes, pasos) {
 }
 
 export function diaEnTexto(fecha) {
+  const hoy = new Date();
+  if (fecha === fechaLocal(hoy)) return 'Hoy';
+  if (fecha === fechaLocal(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1))) return 'Ayer';
   const [a, m, d] = fecha.split('-').map(Number);
   return diaCorto.format(new Date(a, m - 1, d));
+}
+
+/** Estrecha la letra (150% a 50%) lo justo para que el texto quepa en su caja. */
+export function ajustarAncho(el) {
+  if (!el.clientWidth) return; // vista oculta: se ajusta al mostrarla
+  for (let ancho = 150; ancho >= 50; ancho -= 5) {
+    el.style.fontStretch = `${ancho}%`;
+    if (el.scrollWidth <= el.clientWidth) return;
+  }
 }

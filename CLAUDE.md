@@ -4,11 +4,12 @@ PWA móvil para registrar finanzas personales. Los datos viven en una hoja de Go
 
 ```
 docs/ (GitHub Pages) ──POST + clave──> apps-script/Code.gs ──> hoja "Movimientos"
+correos del banco ──cada 10 min──> apps-script/Correos.gs ──────┘
 ```
 
 ## Comandos
 
-- `node dev/servidor.mjs`: sirve `docs/` en http://localhost:5173 y simula la API en `/api`, ejecutando el `Code.gs` real sobre una hoja en memoria. La clave de prueba es `prueba`.
+- `node dev/servidor.mjs`: sirve `docs/` en http://localhost:5173 y simula la API en `/api`, ejecutando los `.gs` reales sobre una hoja en memoria, con dos correos de compra de ejemplo. La clave de prueba es `prueba`.
 - El modo sin conexión está desactivado en localhost; para probarlo, abrir http://localhost:5173/?sw.
 - No hay dependencias, `package.json` ni compilación. Mantenerlo así salvo que haya una razón clara.
 
@@ -28,6 +29,22 @@ docs/ (GitHub Pages) ──POST + clave──> apps-script/Code.gs ──> hoja 
 - `id` se genera en el celular. La API ignora los id que ya existen, así que reintentar es seguro.
 - Disponible = Ingresos − Gastos − Ahorro − Inversión.
 
+## Compras por correo
+
+- El id sale de los datos de la compra (`correo-AAAAMMDDhhmmss-centavos`), así el mismo aviso nunca entra dos veces.
+- Misma compra = misma fecha, monto y método de pago. Si hay registro manual, **manda el manual**, llegue antes o después del correo.
+- La propiedad `VISTOS` recuerda los correos procesados: lo que se borra de la hoja no reaparece.
+- La categoría sale de lo ya confirmado para ese comercio, luego de `REGLAS`; si no hay, queda "Por revisar".
+- Confirmar desde la app es reenviar el movimiento con el mismo id y estado "Confirmado".
+- No escribir en el código el nombre ni el remitente del banco: el remitente se guarda en la propiedad `REMITENTE`.
+
+## Diseño
+
+- Fondo añil y un tinte por tipo (`--loroco`, `--jocote`, `--maiz`, `--maquilishuat`). `--acento` toma el del tipo según `data-tipo`; sobre un tinte, el texto va en `--tinta`.
+- Franjas de borde a borde, sin tarjetas, esquinas redondeadas, sombras ni degradados.
+- En Resumen la altura de cada franja es proporcional al dinero: no fijarla a mano.
+- Una sola tipografía, Anybody, variable en ancho. `ajustarAncho()` la estrecha para que las cifras grandes quepan.
+
 ## Sincronización
 
 - Todo registro se guarda primero en `localStorage` (cola `pendientes`) y luego se envía. Nunca quitar algo de la cola sin confirmación del servidor.
@@ -37,7 +54,7 @@ docs/ (GitHub Pages) ──POST + clave──> apps-script/Code.gs ──> hoja 
 ## Al publicar
 
 - Los archivos se sirven desde la copia del celular: si cambia algo en `docs/`, hay que subir `VERSION` en `docs/sw.js`; si se agrega un archivo, añadirlo a `ARCHIVOS`.
-- Si cambia `Code.gs`, hay que publicar una **nueva versión** de la misma implementación para conservar la URL.
+- Si cambia algún `.gs`, hay que publicar una **nueva versión** de la misma implementación para conservar la URL.
 
 ## Seguridad
 

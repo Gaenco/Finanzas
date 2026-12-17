@@ -1,5 +1,5 @@
 import { TIPOS, CATEGORIAS, METODOS, CATEGORIA_POR_TIPO } from './config.js';
-import { fechaLocal, leerMonto, moverMes, nuevoId, dinero, aCentavos } from './formato.js';
+import { ajustarAncho, diaEnTexto, fechaLocal, leerMonto, moverMes, nuevoId, dinero, aCentavos } from './formato.js';
 import * as store from './store.js';
 import { urlValida } from './api.js';
 import { configurado, sincronizar } from './sync.js';
@@ -26,8 +26,18 @@ function mostrarVista() {
     else enlace.removeAttribute('aria-current');
   }
   $('titulo').textContent = VISTAS[activa];
+  document.body.dataset.vista = activa;
+  pintarBarraSistema();
+  if (activa === 'resumen') pintar(); // el ancho de la cifra se mide con la vista visible
   if (activa === 'ajustes') cargarAjustes();
   window.scrollTo(0, 0);
+}
+
+/** La barra de estado de Android toma el color de la cabecera. */
+function pintarBarraSistema() {
+  const variable = document.body.dataset.vista === 'registrar' ? '--acento' : '--anil';
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.body).getPropertyValue(variable).trim();
 }
 
 let temporizadorAviso;
@@ -41,7 +51,7 @@ function avisar(texto) {
 /* ---------- Sincronización ---------- */
 
 function pintar() {
-  pintarResumen(store.todos(), mesVisible);
+  pintarResumen(store.todos(), mesVisible, abrirRevision);
 
   const n = store.pendientes().length;
   const cola = n === 1 ? '1 sin enviar' : `${n} sin enviar`;
@@ -101,7 +111,8 @@ const campos = formulario.elements;
 
 function aplicarTipo() {
   const tipo = campos.tipo.value;
-  formulario.dataset.tipo = tipo;
+  document.body.dataset.tipo = tipo;
+  pintarBarraSistema();
   $('guardar').textContent = `Guardar ${tipo.toLowerCase()}`;
 }
 
@@ -130,7 +141,12 @@ function prepararFormulario() {
     if (e.target.name === 'categoria') $('error-categoria').textContent = '';
     if (e.target.name === 'fecha') $('error-fecha').textContent = '';
   });
-  campos.monto.addEventListener('input', () => { $('error-monto').textContent = ''; });
+  campos.monto.addEventListener('input', () => {
+    $('error-monto').textContent = '';
+    ajustarAncho(campos.monto);
+  });
+  ajustarAncho(campos.monto);
+  document.fonts?.ready.then(() => { ajustarAncho(campos.monto); pintar(); });
   formulario.addEventListener('submit', guardar);
 }
 
@@ -167,6 +183,7 @@ function guardar(e) {
 
   document.activeElement?.blur();
   campos.monto.value = '';
+  ajustarAncho(campos.monto);
   campos.nota.value = '';
   campos.fecha.value = fechaLocal();
   campos.tipo.value = 'Gasto'; // lo más frecuente; evita repetir un tipo sin querer
@@ -174,6 +191,42 @@ function guardar(e) {
   elegirCategoriaPorDefecto();
   window.scrollTo(0, 0);
   avisar(`Guardado: ${movimiento.tipo}, ${dinero(aCentavos(monto))} en ${categoria}`);
+  pintar();
+  sincronizarYPintar();
+}
+
+/* ---------- Compras automáticas por revisar ---------- */
+
+let enRevision = null;
+
+function abrirRevision(movimiento) {
+  enRevision = movimiento;
+  $('revisar-comercio').textContent = movimiento.nota || 'Compra';
+  $('revisar-detalle').textContent =
+    `${dinero(aCentavos(movimiento.monto))}, ${diaEnTexto(movimiento.fecha).toLowerCase()}, ${movimiento.metodo_pago.toLowerCase()}`;
+  $('dialogo-revisar').showModal();
+}
+
+function prepararRevision() {
+  $('revisar-categorias').replaceChildren(...CATEGORIAS.map((categoria) => {
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.textContent = categoria;
+    boton.addEventListener('click', () => confirmarRevision(categoria));
+    return boton;
+  }));
+  $('revisar-cerrar').addEventListener('click', () => $('dialogo-revisar').close());
+}
+
+function confirmarRevision(categoria) {
+  const { pendiente, ...movimiento } = enRevision;
+  $('dialogo-revisar').close();
+  try {
+    store.agregar({ ...movimiento, categoria, estado: 'Confirmado' });
+  } catch {
+    return avisar('No se guardó: el celular no tiene espacio para la app');
+  }
+  avisar(`Guardado: ${movimiento.nota || 'compra'} en ${categoria}`);
   pintar();
   sincronizarYPintar();
 }
@@ -233,6 +286,7 @@ async function conectar(e) {
 /* ---------- Arranque ---------- */
 
 prepararFormulario();
+prepararRevision();
 $('exportar').addEventListener('click', exportar);
 $('form-ajustes').addEventListener('submit', conectar);
 $('ver-clave').addEventListener('change', (e) => { $('api-clave').type = e.target.checked ? 'text' : 'password'; });

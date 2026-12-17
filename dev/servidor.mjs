@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crearSimulador } from './simulador.mjs';
+import { correoCompra, crearSimulador } from './simulador.mjs';
 
 const RAIZ = fileURLToPath(new URL('../docs', import.meta.url));
 const PUERTO = Number(process.env.PORT) || 5173;
@@ -13,9 +13,15 @@ const TIPOS = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
 
-const simulador = crearSimulador();
+// Dos compras de ejemplo: una con categoría deducible y otra por revisar.
+const simulador = crearSimulador('prueba', [
+  correoCompra({ monto: '42.00', comercio: 'CINEPOLIS WEB 50377' }),
+  correoCompra({ monto: '18.35', comercio: 'COMERCIAL LA ESQUINA 112', minutos: 90 }),
+]);
+simulador.contexto.activarCorreos();
 
 createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://localhost');

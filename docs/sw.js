@@ -1,10 +1,11 @@
 // Subir VERSION en cada publicación. Agregar a ARCHIVOS cualquier archivo nuevo.
-const VERSION = 'finanzas-v1';
+const VERSION = 'finanzas-v2';
 const ARCHIVOS = [
   './',
   'index.html',
   'styles.css',
   'manifest.json',
+  'fonts/anybody.woff2',
   'icons/icono-192.png',
   'icons/icono-512.png',
   'vendor/xlsx.mini.min.js',

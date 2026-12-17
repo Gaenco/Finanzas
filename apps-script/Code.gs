@@ -2,6 +2,7 @@
  * API de AppFinanzas. Se pega en la hoja de Google: Extensiones → Apps Script.
  * 1) Ejecuta `configurar` una vez: crea la hoja y muestra tu clave en el registro.
  * 2) Publica como aplicación web. Los pasos completos están en README.md.
+ * Necesita también Correos.gs en el mismo proyecto.
  */
 
 const NOMBRE_HOJA = 'Movimientos';
@@ -65,7 +66,11 @@ function doPost(e) {
   }
 }
 
-/** Devuelve los id guardados (incluidos los que ya existían) y los rechazados con su motivo. */
+/**
+ * Devuelve los id guardados (incluidos los que ya existían) y los rechazados con su motivo.
+ * - Un id que existe "Por revisar" y llega "Confirmado" actualiza su categoría.
+ * - Una compra manual que ya había entrado por correo ocupa esa fila en vez de duplicarla.
+ */
 function crear_(libro, movimientos) {
   if (!Array.isArray(movimientos) || movimientos.length > MAX_POR_PETICION) {
     return { ok: false, codigo: 'PETICION_INVALIDA', error: 'Lista de movimientos no válida.' };
@@ -75,14 +80,12 @@ function crear_(libro, movimientos) {
   bloqueo.waitLock(20000);
   try {
     const hoja = prepararHoja_(libro);
-    const ultima = hoja.getLastRow();
-    const existentes = new Set(
-      ultima > 1 ? hoja.getRange(2, 1, ultima - 1, 1).getValues().map((fila) => String(fila[0])) : []
-    );
-    const zona = libro.getSpreadsheetTimeZone();
+    const existentes = leerFilas_(libro, hoja);
+    const filaPorId = new Map(existentes.map((x) => [x.movimiento.id, x]));
+    const vistos = leerVistos_();
     const guardados = [];
     const rechazados = [];
-    const filas = [];
+    const nuevos = [];
 
     movimientos.forEach((m) => {
       const problema = validar_(m);
@@ -91,45 +94,79 @@ function crear_(libro, movimientos) {
         return;
       }
       guardados.push(m.id);
-      if (existentes.has(m.id)) return;
-      existentes.add(m.id);
-      filas.push([
-        m.id,
-        Utilities.parseDate(m.fecha, zona, 'yyyy-MM-dd'),
-        m.tipo,
-        m.categoria,
-        Math.round(m.monto * 100) / 100,
-        m.metodo_pago,
-        textoSeguro_(m.nota || ''),
-        m.origen,
-        m.estado,
-      ]);
+
+      const previo = filaPorId.get(m.id);
+      if (previo) {
+        if (previo.fila && previo.movimiento.estado === 'Por revisar' && m.estado === 'Confirmado') {
+          previo.movimiento = Object.assign({}, previo.movimiento, { categoria: m.categoria, estado: m.estado });
+          hoja.getRange(previo.fila, COLUMNAS.indexOf('categoria') + 1, 1, 1).setValues([[m.categoria]]);
+          hoja.getRange(previo.fila, COLUMNAS.indexOf('estado') + 1, 1, 1).setValues([[m.estado]]);
+        }
+        return;
+      }
+
+      const porCorreo = m.origen === 'Manual'
+        ? existentes.find((x) => x.movimiento.origen === 'Automático' && mismaCompra_(m, x.movimiento))
+        : null;
+      if (porCorreo) {
+        vistos[porCorreo.movimiento.id] = m.id;
+        escribirFilas_(libro, hoja, porCorreo.fila, [m]);
+        porCorreo.movimiento = m;
+        filaPorId.set(m.id, porCorreo);
+        return;
+      }
+      filaPorId.set(m.id, { movimiento: m });
+      nuevos.push(m);
     });
 
-    if (filas.length) {
-      const faltan = ultima + filas.length - hoja.getMaxRows();
-      if (faltan > 0) hoja.insertRowsAfter(hoja.getMaxRows(), faltan);
-      const rango = hoja.getRange(ultima + 1, 1, filas.length, COLUMNAS.length);
-      rango.setNumberFormats(filas.map(() => FORMATOS));
-      rango.setValues(filas);
-      SpreadsheetApp.flush();
-    }
+    if (nuevos.length) agregarFilas_(libro, nuevos);
+    guardarVistos_(vistos);
+    SpreadsheetApp.flush();
     return { ok: true, guardados: guardados, rechazados: rechazados };
   } finally {
     bloqueo.releaseLock();
   }
 }
 
-/** Lee toda la hoja. Las filas editadas a mano que no se entienden se cuentan en `omitidos`. */
-function listar_(libro) {
+/** Quien llama debe tener el bloqueo. */
+function agregarFilas_(libro, movimientos) {
   const hoja = prepararHoja_(libro);
   const ultima = hoja.getLastRow();
-  if (ultima < 2) return { ok: true, movimientos: [], omitidos: 0 };
+  const faltan = ultima + movimientos.length - hoja.getMaxRows();
+  if (faltan > 0) hoja.insertRowsAfter(hoja.getMaxRows(), faltan);
+  escribirFilas_(libro, hoja, ultima + 1, movimientos);
+}
 
+function escribirFilas_(libro, hoja, desde, movimientos) {
   const zona = libro.getSpreadsheetTimeZone();
-  const movimientos = [];
-  let omitidos = 0;
+  const rango = hoja.getRange(desde, 1, movimientos.length, COLUMNAS.length);
+  rango.setNumberFormats(movimientos.map(() => FORMATOS));
+  rango.setValues(movimientos.map((m) => [
+    m.id,
+    Utilities.parseDate(m.fecha, zona, 'yyyy-MM-dd'),
+    m.tipo,
+    m.categoria,
+    Math.round(m.monto * 100) / 100,
+    m.metodo_pago,
+    textoSeguro_(m.nota || ''),
+    m.origen,
+    m.estado,
+  ]));
+}
 
+/** Las filas editadas a mano que no se entienden se cuentan en `omitidos`. */
+function listar_(libro) {
+  const filas = leerFilas_(libro, prepararHoja_(libro));
+  const legibles = filas.filter((x) => x.legible).map((x) => x.movimiento);
+  return { ok: true, movimientos: legibles, omitidos: filas.length - legibles.length };
+}
+
+/** [{ fila, movimiento, legible }] de todas las filas con contenido. */
+function leerFilas_(libro, hoja) {
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return [];
+  const zona = libro.getSpreadsheetTimeZone();
+  const filas = [];
   hoja.getRange(2, 1, ultima - 1, COLUMNAS.length).getValues().forEach((fila, i) => {
     if (fila.every((celda) => celda === '')) return;
     const m = {
@@ -145,10 +182,9 @@ function listar_(libro) {
     };
     const legible = /^\d{4}-\d{2}-\d{2}$/.test(m.fecha) && TIPOS.includes(m.tipo)
       && typeof m.monto === 'number' && m.monto > 0;
-    if (legible) movimientos.push(m);
-    else omitidos++;
+    filas.push({ fila: i + 2, movimiento: m, legible: legible });
   });
-  return { ok: true, movimientos: movimientos, omitidos: omitidos };
+  return filas;
 }
 
 /* ---------- Auxiliares ---------- */
