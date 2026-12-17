@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#14181d">
+  <meta name="description" content="Registro de finanzas personales">
+  <title>Finanzas</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icono-192.png">
+  <link rel="apple-touch-icon" href="icons/icono-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <h1 id="titulo">Registrar</h1>
+    <button type="button" id="estado-sync" class="sync" aria-live="polite"></button>
+  </header>
+
+  <main>
+    <section id="vista-registrar" aria-labelledby="titulo">
+      <form id="formulario" novalidate>
+        <div class="monto">
+          <label for="monto">Monto en USD</label>
+          <div class="monto-campo">
+            <span aria-hidden="true">$</span>
+            <input id="monto" name="monto" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-describedby="error-monto">
+          </div>
+          <p id="error-monto" class="error" role="alert"></p>
+        </div>
+
+        <fieldset>
+          <legend>Tipo</legend>
+          <div id="opciones-tipo" class="opciones cuatro"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Categoría</legend>
+          <div id="opciones-categoria" class="opciones dos"></div>
+          <p id="error-categoria" class="error" role="alert"></p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Método de pago</legend>
+          <div id="opciones-metodo" class="opciones dos"></div>
+        </fieldset>
+
+        <div class="campo">
+          <label for="fecha">Fecha</label>
+          <input id="fecha" name="fecha" type="date" required aria-describedby="error-fecha">
+          <p id="error-fecha" class="error" role="alert"></p>
+        </div>
+
+        <div class="campo">
+          <label for="nota">Nota (opcional)</label>
+          <input id="nota" name="nota" type="text" maxlength="140" autocomplete="off" enterkeyhint="done">
+        </div>
+
+        <div class="barra-guardar">
+          <button type="submit" id="guardar" class="principal">Guardar gasto</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="vista-resumen" aria-labelledby="titulo" hidden>
+      <div class="mes">
+        <button type="button" id="mes-anterior" aria-label="Mes anterior">‹</button>
+        <h2 id="mes-nombre"></h2>
+        <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+      </div>
+
+      <div class="disponible">
+        <p>Disponible</p>
+        <p id="disponible" class="cifra"></p>
+      </div>
+
+      <ul id="totales" class="totales"></ul>
+
+      <h2 class="subtitulo">Últimos 10 movimientos</h2>
+      <ul id="movimientos" class="movimientos"></ul>
+      <p id="sin-movimientos" class="vacio" hidden>Aún no hay movimientos. <a href="#registrar">Registra el primero</a>.</p>
+
+      <button type="button" id="exportar" class="secundario">Descargar Excel</button>
+    </section>
+
+    <section id="vista-ajustes" aria-labelledby="titulo" hidden>
+      <p id="ayuda-ajustes" class="ayuda"></p>
+      <form id="form-ajustes" novalidate>
+        <div class="campo">
+          <label for="api-url">URL de Apps Script</label>
+          <input id="api-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+        </div>
+        <div class="campo">
+          <label for="api-clave">Clave</label>
+          <input id="api-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <label class="mostrar"><input type="checkbox" id="ver-clave"> Mostrar clave</label>
+        </div>
+        <p id="resultado-ajustes" class="resultado" role="status"></p>
+        <button type="submit" id="conectar" class="principal">Guardar y conectar</button>
+      </form>
+    </section>
+  </main>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <nav class="pestanas" aria-label="Secciones">
+    <a href="#registrar">Registrar</a>
+    <a href="#resumen">Resumen</a>
+    <a href="#ajustes">Ajustes</a>
+  </nav>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
