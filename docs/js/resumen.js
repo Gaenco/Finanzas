@@ -1,8 +1,8 @@
 import { TIPOS } from './config.js';
-import { aCentavos, ajustarAncho, dinero, diaEnTexto, mesEnTexto } from './formato.js';
+import { aCentavos, ajustarTamano, dinero, diaEnTexto, mesEnTexto } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
-const PLURAL = { Gasto: 'Gastos', Ahorro: 'Ahorro', 'Inversión': 'Inversión' };
+const PARTES = [['Gasto', 'Gastos'], ['Ahorro', 'Ahorro'], ['Inversión', 'Inversión'], ['Ingreso', 'Disponible']];
 
 /** Totales en centavos de un mes AAAA-MM, más lo disponible. */
 export function totalesDelMes(movimientos, mes) {
@@ -21,38 +21,38 @@ function crear(etiqueta, texto, clase) {
   return el;
 }
 
-/** La tela del mes: cada franja ocupa la altura que le corresponde del ingreso. */
-function pintarTela(movimientos, mes) {
+/** Balance del mes: una barra repartida entre salidas y lo que queda, y su desglose. */
+function pintarBalance(movimientos, mes) {
   const { totales, disponible } = totalesDelMes(movimientos, mes);
   $('mes-nombre').textContent = mesEnTexto(mes);
 
-  const salidas = Object.keys(PLURAL).filter((t) => totales[t] > 0);
-  $('ingresos').textContent = totales.Ingreso || salidas.length ? `Ingresos ${dinero(totales.Ingreso)}` : '';
-  if (!totales.Ingreso && !salidas.length) {
-    $('tela').replaceChildren(crear('li', 'Este mes aún no tiene movimientos.', 'vacia'));
-    return;
+  const salidas = totales.Gasto + totales.Ahorro + totales['Inversión'];
+  const partes = { ...totales, Ingreso: Math.max(disponible, 0) };
+  const base = Math.max(totales.Ingreso, salidas);
+
+  const cifra = $('disponible');
+  cifra.textContent = dinero(disponible);
+  cifra.toggleAttribute('data-negativo', disponible < 0);
+  ajustarTamano(cifra);
+  $('balance-etiqueta').textContent = disponible < 0 ? 'Gastaste más de lo que entró' : 'Disponible';
+  $('ingresos').textContent = base ? `de ${dinero(totales.Ingreso)} de ingresos este mes` : 'Este mes aún no tiene movimientos.';
+
+  // Los segmentos ya existen en la página: al cambiar su ancho, la transición CSS anima el cambio.
+  for (const segmento of $('barra').children) {
+    segmento.style.width = base ? `${(partes[segmento.dataset.tipo] / base) * 100}%` : '0%';
   }
 
-  const queda = crear('li', undefined, disponible < 0 ? 'queda negativo' : 'queda');
-  queda.dataset.tipo = 'Ingreso';
-  queda.style.setProperty('--parte', Math.max(disponible, 0));
-  const cifra = crear('strong', dinero(disponible));
-  queda.append(crear('span', disponible < 0 ? 'Salió más de lo que entró' : 'Disponible'), cifra);
-
-  const franjas = salidas.map((tipo) => {
+  $('reparto').replaceChildren(...PARTES.filter(([tipo]) => partes[tipo] > 0).map(([tipo, nombre]) => {
     const li = crear('li');
     li.dataset.tipo = tipo;
-    li.style.setProperty('--parte', totales[tipo]);
-    const nombre = crear('span', PLURAL[tipo]);
+    const etiqueta = crear('span', nombre);
     if (totales.Ingreso) {
-      const parte = (totales[tipo] / totales.Ingreso) * 100;
-      nombre.append(crear('small', parte < 1 ? 'menos del 1%' : `${Math.round(parte)}%`));
+      const parte = (partes[tipo] / totales.Ingreso) * 100;
+      etiqueta.append(crear('small', parte < 1 ? 'menos del 1%' : `${Math.round(parte)}%`));
     }
-    li.append(nombre, crear('strong', dinero(totales[tipo])));
+    li.append(etiqueta, crear('strong', dinero(partes[tipo])));
     return li;
-  });
-  $('tela').replaceChildren(queda, ...franjas);
-  ajustarAncho(cifra);
+  }));
 }
 
 function pintarPorRevisar(movimientos, alElegir) {
@@ -103,7 +103,7 @@ function pintarUltimos(movimientos) {
 }
 
 export function pintarResumen(movimientos, mes, alElegir) {
-  pintarTela(movimientos, mes);
+  pintarBalance(movimientos, mes);
   pintarPorRevisar(movimientos, alElegir);
   pintarUltimos(movimientos);
 }

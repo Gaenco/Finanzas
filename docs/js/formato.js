@@ -44,11 +44,13 @@ export function diaEnTexto(fecha) {
   return diaCorto.format(new Date(a, m - 1, d));
 }
 
-/** Estrecha la letra (150% a 50%) lo justo para que el texto quepa en su caja. */
-export function ajustarAncho(el) {
+/** Reduce la letra desde su tamaño en CSS lo justo para que el texto quepa en su caja. */
+export function ajustarTamano(el, minimo = 22) {
   if (!el.clientWidth) return; // vista oculta: se ajusta al mostrarla
-  for (let ancho = 150; ancho >= 50; ancho -= 5) {
-    el.style.fontStretch = `${ancho}%`;
-    if (el.scrollWidth <= el.clientWidth) return;
+  el.style.fontSize = '';
+  let tamano = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > el.clientWidth && tamano > minimo) {
+    tamano -= 2;
+    el.style.fontSize = `${tamano}px`;
   }
 }

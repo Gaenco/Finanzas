@@ -1,5 +1,5 @@
 import { TIPOS, CATEGORIAS, METODOS, CATEGORIA_POR_TIPO } from './config.js';
-import { ajustarAncho, diaEnTexto, fechaLocal, leerMonto, moverMes, nuevoId, dinero, aCentavos } from './formato.js';
+import { ajustarTamano, diaEnTexto, fechaLocal, leerMonto, moverMes, nuevoId, dinero, aCentavos } from './formato.js';
 import * as store from './store.js';
 import { urlValida } from './api.js';
 import { configurado, sincronizar } from './sync.js';
@@ -27,17 +27,9 @@ function mostrarVista() {
   }
   $('titulo').textContent = VISTAS[activa];
   document.body.dataset.vista = activa;
-  pintarBarraSistema();
   if (activa === 'resumen') pintar(); // el ancho de la cifra se mide con la vista visible
   if (activa === 'ajustes') cargarAjustes();
   window.scrollTo(0, 0);
-}
-
-/** La barra de estado de Android toma el color de la cabecera. */
-function pintarBarraSistema() {
-  const variable = document.body.dataset.vista === 'registrar' ? '--acento' : '--anil';
-  document.querySelector('meta[name="theme-color"]').content =
-    getComputedStyle(document.body).getPropertyValue(variable).trim();
 }
 
 let temporizadorAviso;
@@ -112,8 +104,9 @@ const campos = formulario.elements;
 function aplicarTipo() {
   const tipo = campos.tipo.value;
   document.body.dataset.tipo = tipo;
-  pintarBarraSistema();
-  $('guardar').textContent = `Guardar ${tipo.toLowerCase()}`;
+  // El indicador deslizante se coloca sobre el tipo elegido.
+  $('opciones-tipo').style.setProperty('--elegido', TIPOS.indexOf(tipo));
+  if (!$('guardar').classList.contains('hecho')) $('guardar').textContent = `Guardar ${tipo.toLowerCase()}`;
 }
 
 function elegirCategoriaPorDefecto() {
@@ -143,10 +136,9 @@ function prepararFormulario() {
   });
   campos.monto.addEventListener('input', () => {
     $('error-monto').textContent = '';
-    ajustarAncho(campos.monto);
+    ajustarTamano(campos.monto);
   });
-  ajustarAncho(campos.monto);
-  document.fonts?.ready.then(() => { ajustarAncho(campos.monto); pintar(); });
+  document.fonts?.ready.then(() => { ajustarTamano(campos.monto); pintar(); });
   formulario.addEventListener('submit', guardar);
 }
 
@@ -183,7 +175,7 @@ function guardar(e) {
 
   document.activeElement?.blur();
   campos.monto.value = '';
-  ajustarAncho(campos.monto);
+  ajustarTamano(campos.monto);
   campos.nota.value = '';
   campos.fecha.value = fechaLocal();
   campos.tipo.value = 'Gasto'; // lo más frecuente; evita repetir un tipo sin querer
@@ -191,8 +183,25 @@ function guardar(e) {
   elegirCategoriaPorDefecto();
   window.scrollTo(0, 0);
   avisar(`Guardado: ${movimiento.tipo}, ${dinero(aCentavos(monto))} en ${categoria}`);
+  confirmarGuardado();
   pintar();
   sincronizarYPintar();
+}
+
+let temporizadorGuardado;
+/** El botón confirma con una marca durante un momento y vuelve a su texto. */
+function confirmarGuardado() {
+  const boton = $('guardar');
+  clearTimeout(temporizadorGuardado);
+  boton.classList.remove('hecho');
+  void boton.offsetWidth; // reinicia la animación si se guarda dos veces seguidas
+  boton.classList.add('hecho');
+  boton.textContent = 'Guardado';
+  navigator.vibrate?.(12);
+  temporizadorGuardado = setTimeout(() => {
+    boton.classList.remove('hecho');
+    aplicarTipo();
+  }, 1200);
 }
 
 /* ---------- Compras automáticas por revisar ---------- */

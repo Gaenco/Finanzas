@@ -40,10 +40,11 @@ correos del banco ──cada 10 min──> apps-script/Correos.gs ────�
 
 ## Diseño
 
-- Fondo añil y un tinte por tipo (`--loroco`, `--jocote`, `--maiz`, `--maquilishuat`). `--acento` toma el del tipo según `data-tipo`; sobre un tinte, el texto va en `--tinta`.
-- Franjas de borde a borde, sin tarjetas, esquinas redondeadas, sombras ni degradados.
-- En Resumen la altura de cada franja es proporcional al dinero: no fijarla a mano.
-- Una sola tipografía, Anybody, variable en ancho. `ajustarAncho()` la estrecha para que las cifras grandes quepan.
+- Fondo negro puro (ahorra batería en OLED) y verde dólar (`--verde`) como color de la app. Cada tipo tiene su color: `--verde` ingreso, `--coral` gasto, `--menta` ahorro, `--oro` inversión. `--acento` toma el del tipo según `data-tipo`; sobre un color, el texto va en `--sobre-color`.
+- Tipografía Manrope con cifras tabulares. Montos principales a 40 px; `ajustarTamano()` los reduce para que quepan.
+- Esquinas de 14 px (`--radio`). Sin sombras decorativas.
+- Animaciones solo como respuesta a una acción: pulsar, elegir, guardar, abrir. Respetan `prefers-reduced-motion`.
+- En Resumen la barra se reparte en proporción al dinero: no fijar anchos a mano.
 
 ## Sincronización
 

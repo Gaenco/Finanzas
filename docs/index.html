@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#152352">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="Registro de finanzas personales">
   <title>Finanzas</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/icono-192.png">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
-  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-vista="registrar" data-tipo="Gasto">
@@ -23,8 +23,8 @@
   <main>
     <section id="vista-registrar" aria-labelledby="titulo">
       <form id="formulario" novalidate>
-        <div class="tinte">
-          <label for="monto">Monto en dólares</label>
+        <div class="cabeza-monto">
+          <label for="monto">Monto</label>
           <div class="monto-campo">
             <span aria-hidden="true">$</span>
             <input id="monto" name="monto" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-describedby="error-monto">
@@ -58,7 +58,9 @@
           <input id="nota" name="nota" type="text" maxlength="140" autocomplete="off" enterkeyhint="done">
         </div>
 
-        <button type="submit" id="guardar" class="principal fijo">Guardar gasto</button>
+        <div class="barra-guardar">
+          <button type="submit" id="guardar" class="principal">Guardar gasto</button>
+        </div>
       </form>
     </section>
 
@@ -69,8 +71,15 @@
         <button type="button" id="mes-siguiente" aria-label="Mes siguiente">›</button>
       </div>
 
-      <p id="ingresos" class="ingresos"></p>
-      <ul id="tela" class="tela"></ul>
+      <div class="balance">
+        <p id="balance-etiqueta">Disponible</p>
+        <p id="disponible" class="cifra"></p>
+        <p id="ingresos" class="ingresos"></p>
+        <div id="barra" class="barra" aria-hidden="true">
+          <i data-tipo="Gasto"></i><i data-tipo="Ahorro"></i><i data-tipo="Inversión"></i><i data-tipo="Ingreso"></i>
+        </div>
+        <ul id="reparto" class="reparto"></ul>
+      </div>
 
       <div id="bloque-revisar" hidden>
         <h2 class="subtitulo">Compras por revisar</h2>
